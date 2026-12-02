@@ -90,6 +90,32 @@ function copyDemoStaticAssets(): Plugin {
   };
 }
 
+function renderApiPlugin(): Plugin {
+  const middlewareId = path.join(rootDir, "demo/api/middleware.ts");
+  return {
+    name: "penna-render-api",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url ?? "").split("?")[0];
+        if (pathname !== "/api/render") return next();
+        server
+          .ssrLoadModule(middlewareId)
+          .then((mod) => {
+            mod.renderApiMiddleware(req, res, next);
+          })
+          .catch((err: unknown) => {
+            if (res.headersSent) return;
+            const message =
+              err instanceof Error ? err.message : "render api failed";
+            res.statusCode = 500;
+            res.setHeader("content-type", "application/json; charset=utf-8");
+            res.end(JSON.stringify({ error: message }));
+          });
+      });
+    },
+  };
+}
+
 function directoryIndexPlugin(): Plugin {
   return {
     name: "vite-plugin-directory-index",
@@ -150,5 +176,5 @@ export default defineConfig(({ command }) => ({
       "@": path.resolve(rootDir, "src"),
     },
   },
-  plugins: [directoryIndexPlugin(), copyDemoStaticAssets()],
+  plugins: [renderApiPlugin(), directoryIndexPlugin(), copyDemoStaticAssets()],
 }));
