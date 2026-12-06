@@ -20,5 +20,7 @@ it("supports image alias for link-card icon", () => {
   const html = renderMarkdown(createEngine(), md);
   expect(html).toContain('class="penna-link-card__icon"');
   expect(html).toContain('src="https://example.com/cover.jpg"');
-  expect(html).toContain('<p class="penna-card__title">封面</p>');
+  expect(html).toContain(
+    '<p class="penna-card__title"><a class="penna-link-card__link" href="https://example.com" target="_blank" rel="noopener noreferrer">封面</a></p>',
+  );
 });

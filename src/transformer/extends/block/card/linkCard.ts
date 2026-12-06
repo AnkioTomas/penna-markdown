@@ -58,10 +58,9 @@ class LinkCardBlockParser extends BaseBlockParser {
     const titleNodes =
       (node.props?.titleNodes as MarkdownNode[] | undefined) ?? [];
     const body = ctx.renderBlock(node.children ?? []);
-    const href = link
-      ? ` href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer"`
-      : "";
 
+    // 外层必须用 div：正文允许内联链接，嵌套 <a> 会被浏览器拆 DOM，搞碎 card-grid。
+    // 整卡可点靠 .penna-link-card__link 的 ::before 拉伸覆盖。
     const cardClasses = [
       "penna-card",
       "penna-link-card",
@@ -70,8 +69,12 @@ class LinkCardBlockParser extends BaseBlockParser {
       .filter(Boolean)
       .join(" ");
 
+    const hrefAttrs = link
+      ? ` href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer"`
+      : "";
+
     const parts = [
-      `<a class="${cardClasses}"${href}${this.sourceLineAttrs(node)}>`,
+      `<div class="${cardClasses}"${this.sourceLineAttrs(node)}>`,
     ];
 
     if (icon) {
@@ -82,10 +85,16 @@ class LinkCardBlockParser extends BaseBlockParser {
     }
 
     if (title) {
+      const titleHtml = link
+        ? `<a class="penna-link-card__link"${hrefAttrs}>${ctx.renderInline(titleNodes)}</a>`
+        : ctx.renderInline(titleNodes);
+      parts.push(`<p class="penna-card__title">${titleHtml}</p>`);
+    } else if (link) {
       parts.push(
-        `<p class="penna-card__title">${ctx.renderInline(titleNodes)}</p>`,
+        `<a class="penna-link-card__link"${hrefAttrs} aria-label="${escapeHtml(link)}"></a>`,
       );
     }
+
     if (body) {
       parts.push(`<div class="penna-card__body">${body}</div>`);
     }
@@ -94,7 +103,7 @@ class LinkCardBlockParser extends BaseBlockParser {
       parts.push(`</div>`);
     }
 
-    parts.push(`</a>`);
+    parts.push(`</div>`);
     return parts.join("\n");
   }
 }
