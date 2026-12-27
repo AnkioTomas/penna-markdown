@@ -184,17 +184,6 @@ function trySkipInlineImage(src: string, i: number): number {
   return j + 1;
 }
 
-function countDestPatternsAfter(src: string, from: number): number {
-  let count = 0;
-  for (let i = from; i < src.length; i += 1) {
-    if (src[i] === "]") {
-      const j = skipInlineWhitespace(src, i + 1);
-      if (src[j] === "(") count += 1;
-    }
-  }
-  return count;
-}
-
 /**
  * 查找 reference link label 的闭合 `]`。
  * label 内不允许未转义的 `[`。
@@ -256,12 +245,10 @@ export function findLinkTextEnd(src: string, start: number): number {
   const openBracket = start - 1;
   let level = 1;
   let i = start;
-  let justSkippedLink = false;
 
   while (i < src.length) {
     if (src[i] === "\\") {
       i += 2;
-      justSkippedLink = false;
       continue;
     }
 
@@ -273,7 +260,6 @@ export function findLinkTextEnd(src: string, start: number): number {
       const next = skipCodeSpan(src, i);
       if (next > i) {
         i = next;
-        justSkippedLink = false;
         continue;
       }
     }
@@ -282,7 +268,6 @@ export function findLinkTextEnd(src: string, start: number): number {
       const next = skipHtmlOrAutolink(src, i);
       if (next > i) {
         i = next;
-        justSkippedLink = false;
         continue;
       }
     }
@@ -292,37 +277,18 @@ export function findLinkTextEnd(src: string, start: number): number {
         const imageEnd = trySkipInlineImage(src, i - 1);
         if (imageEnd > i - 1) {
           i = imageEnd;
-          justSkippedLink = true;
           continue;
         }
       }
       const linkEnd = trySkipInlineLink(src, i);
       if (linkEnd > i) {
         i = linkEnd;
-        justSkippedLink = true;
         continue;
       }
       level += 1;
-      justSkippedLink = false;
     } else if (src[i] === "]") {
-      if (level === 1 && justSkippedLink) {
-        const j = skipInlineWhitespace(src, i + 1);
-        if (src[j] === "(" && countDestPatternsAfter(src, i) === 1) {
-          level -= 1;
-          if (level === 0) return i;
-        } else if (src[j] !== "(") {
-          level -= 1;
-          if (level === 0) return i;
-        }
-        i += 1;
-        justSkippedLink = false;
-        continue;
-      }
       level -= 1;
       if (level === 0) return i;
-      justSkippedLink = false;
-    } else {
-      justSkippedLink = false;
     }
     i += 1;
   }
